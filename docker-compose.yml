@@ -1,0 +1,28 @@
+# Local development database. Only Postgres runs in Docker;
+# frontend and backend run on the host with `pnpm dev`.
+name: crud
+
+services:
+  db:
+    image: postgres:18-alpine
+    container_name: crud-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-crud}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-crud}
+      POSTGRES_DB: ${POSTGRES_DB:-crud}
+    ports:
+      # Bound to localhost only, so the DB is not exposed on your network
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Postgres 18+ images keep data in a versioned subfolder of /var/lib/postgresql
+      - crud-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  crud-db-data:
