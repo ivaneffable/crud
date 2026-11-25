@@ -3,10 +3,13 @@
   "private": true,
   "version": "0.0.0",
   "scripts": {
-    "dev": "pnpm --filter frontend dev",
+    "dev": "pnpm --parallel --filter frontend --filter backend dev",
     "dev:frontend": "pnpm --filter frontend dev",
-    "build": "pnpm --filter frontend build",
+    "dev:backend": "pnpm --filter backend dev",
+    "build": "pnpm --filter frontend --filter backend build",
     "build:frontend": "pnpm --filter frontend build",
+    "build:backend": "pnpm --filter backend build",
+    "start:backend": "pnpm --filter backend start",
     "lint": "pnpm --filter frontend lint",
     "preview": "pnpm --filter frontend preview"
   }
