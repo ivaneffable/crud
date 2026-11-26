@@ -9,7 +9,7 @@ Run from this folder, or from the repo root with `pnpm --filter backend <script>
 | Script       | What it does                                        |
 | ------------ | --------------------------------------------------- |
 | `pnpm dev`   | Start the server with hot reload (`tsx watch`)      |
-| `pnpm build` | Compile TypeScript to `dist/` (`tsc`)               |
+| `pnpm build` | Compile TypeScript to `dist/` (`tsc -p tsconfig.build.json`) |
 | `pnpm start` | Run the compiled server (`node dist/server.js`)     |
 | `pnpm db:generate` | Generate a SQL migration in `drizzle/` from `src/db/schema.ts` |
 | `pnpm db:migrate`  | Apply pending migrations to the database (needs `pnpm db:up`)   |
@@ -25,16 +25,55 @@ file with `process.loadEnvFile`, since drizzle-kit does not read `.env` by itsel
 | -------------- | ----------- | --------------------------------------- |
 | `PORT`         | `3000`      |                                         |
 | `HOST`         | `localhost` |                                         |
-| `DATABASE_URL` | (unset)     | Needed once code uses the DB, and for `db:migrate`/`db:studio` |
+| `DATABASE_URL` | (unset)     | Required by the `/api/issues` routes and `db:migrate`/`db:studio` |
 
 ## Endpoints
 
-| Method | Path          | Response             |
-| ------ | ------------- | -------------------- |
-| GET    | `/api/health` | `{ "status": "ok" }` |
+| Method | Path              | Body / query                                            | Success                | Errors          |
+| ------ | ----------------- | ------------------------------------------------------- | ---------------------- | --------------- |
+| GET    | `/api/health`     |                                                         | 200 `{ "status": "ok" }` |               |
+| GET    | `/api/issues`     | query: `status?`, `limit?` (1-500, default 100), `offset?` | 200 `Issue[]`, newest `updatedAt` first | 400 |
+| GET    | `/api/issues/:id` |                                                         | 200 `Issue`            | 400, 404        |
+| POST   | `/api/issues`     | `{ id?, title, description?, status? }`                 | 201 `Issue`            | 400, 409        |
+| PATCH  | `/api/issues/:id` | at least one of `{ title, description, status }`        | 200 `Issue`            | 400, 404        |
+| DELETE | `/api/issues/:id` |                                                         | 204 (no body)          | 400, 404        |
+
+`Issue` is `{ id, title, description, status, createdAt, updatedAt }` (timestamps as ISO 8601 strings).
+
+Rules:
+
+- `id` must be a UUID everywhere (otherwise 400). On `POST` it is optional: clients may generate it
+  (local-first), and an id that already exists returns 409.
+- `title`: required on create, 1-255 chars, must not be blank; it is trimmed before saving.
+- `description`: up to 50,000 chars, defaults to `""`.
+- `status`: one of `backlog`, `todo`, `in_progress`, `done`, `canceled` (taken from the DB enum); defaults to `backlog`.
+- Unknown body fields are ignored (Fastify strips them).
+- Errors use Fastify's shape: `{ "statusCode": 404, "error": "Not Found", "message": "Issue … not found" }`.
 
 ```sh
+# Health
 curl http://localhost:3000/api/health
+
+# Create (server-generated id)
+curl -X POST http://localhost:3000/api/issues \
+  -H 'content-type: application/json' \
+  -d '{"title":"First issue","description":"Hello","status":"todo"}'
+
+# Create with a client-generated id
+curl -X POST http://localhost:3000/api/issues \
+  -H 'content-type: application/json' \
+  -d "{\"id\":\"$(uuidgen | tr A-Z a-z)\",\"title\":\"Made offline\"}"
+
+# List (optionally filtered / limited)
+curl 'http://localhost:3000/api/issues'
+curl 'http://localhost:3000/api/issues?status=todo&limit=20&offset=0'
+
+# Get, update, delete
+curl http://localhost:3000/api/issues/<id>
+curl -X PATCH http://localhost:3000/api/issues/<id> \
+  -H 'content-type: application/json' \
+  -d '{"status":"done"}'
+curl -X DELETE http://localhost:3000/api/issues/<id>
 ```
 
 ## Database
@@ -70,5 +109,7 @@ src/
 ├── db/
 │   ├── index.ts    lazy Drizzle + postgres.js client (getDb, closeDb)
 │   └── schema.ts   tables and enums
+├── routes/
+│   └── issues.ts   /api/issues CRUD plugin (JSON schemas + handlers)
 └── server.ts       entry point: starts listening, handles shutdown
 ```

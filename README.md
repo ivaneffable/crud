@@ -33,7 +33,7 @@ pnpm dev
 `pnpm dev` starts both apps in parallel:
 
 - Frontend (Vite): http://localhost:5173 (proxies `/api` to the backend)
-- Backend (Fastify): http://localhost:3000, test endpoint `GET /api/health`
+- Backend (Fastify): http://localhost:3000, `GET /api/health` and issues CRUD under `/api/issues` (see `backend/README.md`)
 - Postgres: `localhost:5433` (bound to 127.0.0.1 only), user/password/db `crud`
 
 The backend loads the root `.env` automatically (Node's `--env-file-if-exists`).
