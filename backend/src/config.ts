@@ -19,6 +19,6 @@ function parsePort(value: string | undefined, fallback: number): number {
 export const config: Config = {
   port: parsePort(process.env.PORT, 3000),
   host: process.env.HOST || 'localhost',
-  // Not required yet: no database client is wired up.
+  // Optional at startup; src/db throws a clear error when the DB is first used without it.
   databaseUrl: process.env.DATABASE_URL || undefined,
 }

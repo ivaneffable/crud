@@ -7,7 +7,7 @@ Monorepo managed with [pnpm workspaces](https://pnpm.io/workspaces).
 ```
 crud/
 ├── frontend/   React + TypeScript SPA, bundled with Vite, styled with CSS Modules
-├── backend/    Fastify API in TypeScript
+├── backend/    Fastify API in TypeScript, Drizzle ORM on Postgres
 ├── docker-compose.yml   local Postgres (the only thing running in Docker)
 ├── .env.example         template for .env (DB credentials, DATABASE_URL)
 ├── package.json
@@ -25,6 +25,8 @@ crud/
 pnpm install
 cp .env.example .env   # first time only
 pnpm db:up             # start Postgres and wait until it is healthy
+pnpm db:generate       # first time / after schema changes: create SQL migration
+pnpm db:migrate        # apply migrations
 pnpm dev
 ```
 
@@ -54,3 +56,6 @@ The backend loads the root `.env` automatically (Node's `--env-file-if-exists`).
 | `pnpm db:reset`       | Stop Postgres, delete its data, start fresh   |
 | `pnpm db:logs`        | Follow the Postgres logs                      |
 | `pnpm db:psql`        | Open a `psql` shell inside the container      |
+| `pnpm db:generate`    | Generate a migration from the Drizzle schema  |
+| `pnpm db:migrate`     | Apply pending migrations                      |
+| `pnpm db:studio`      | Open Drizzle Studio                           |
