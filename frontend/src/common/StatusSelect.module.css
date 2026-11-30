@@ -1,0 +1,63 @@
+.wrapper {
+  --status-color: var(--text-muted);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.wrapper[data-status="backlog"] { --status-color: #8a8f98; }
+.wrapper[data-status="todo"] { --status-color: #d2d3e0; }
+.wrapper[data-status="in_progress"] { --status-color: #f2c94c; }
+.wrapper[data-status="done"] { --status-color: #4cb782; }
+.wrapper[data-status="canceled"] { --status-color: #6b6f76; }
+
+/* Status dot */
+.wrapper::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 2px solid var(--status-color);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.wrapper[data-status="in_progress"]::before {
+  background: linear-gradient(90deg, var(--status-color) 50%, transparent 50%);
+}
+
+.wrapper[data-status="done"]::before,
+.wrapper[data-status="canceled"]::before {
+  background: var(--status-color);
+}
+
+.select {
+  appearance: none;
+  width: 116px;
+  padding: 4px 8px 4px 24px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.select:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.select:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.select option {
+  background: var(--surface);
+  color: var(--text);
+}

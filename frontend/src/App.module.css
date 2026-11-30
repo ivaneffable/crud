@@ -1,20 +1,40 @@
-.status {
-  display: inline-block;
-  padding: 6px 12px;
-  border-radius: 6px;
-  border: 1px solid currentColor;
+.app {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
 }
 
-.loading {
-  color: #6b7280;
+.header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 16px;
 }
 
-.ok {
-  color: #15803d;
-  background: rgba(21, 128, 61, 0.1);
+.heading {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.count {
+  color: var(--text-faint);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.notice {
+  margin: 0;
+  padding: 12px 0;
+  color: var(--text-faint);
 }
 
 .error {
-  color: #b91c1c;
-  background: rgba(185, 28, 28, 0.1);
+  color: #f2b8b5;
 }
