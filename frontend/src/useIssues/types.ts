@@ -52,7 +52,7 @@ export interface NewIssue extends CreateIssueInput {
 export type IssuePatch = Partial<Pick<Issue, "title" | "description" | "status">>;
 
 export interface IssueView extends Issue {
-  /** True while a local change to this issue is waiting for the server. */
+  /** True while the latest in-flight create/update targets this issue. */
   pending: boolean;
 }
 

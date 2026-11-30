@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
-import { issuesApi } from "./api";
 import {
-  initialIssuesState,
-  issuesReducer,
-  selectIssues,
-  type LoadState,
-  type Mutation,
-} from "./store";
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
+import { useCallback, useState } from "react";
+import { issuesApi } from "./api";
 import type {
   CreateIssueInput,
   Issue,
@@ -14,6 +13,15 @@ import type {
   IssueView,
   MutationError,
 } from "./types";
+
+export const issueKeys = {
+  all: ["issues"] as const,
+};
+
+export type LoadState =
+  | { state: "loading" }
+  | { state: "ready" }
+  | { state: "error"; message: string };
 
 export interface UseIssues {
   issues: IssueView[];
@@ -25,98 +33,135 @@ export interface UseIssues {
   dismissError: (errorId: string) => void;
 }
 
+type IssuesSnapshot = { previous: Issue[] };
+
+/** Cancel in-flight fetches, snapshot the list, apply an update, return the snapshot for rollback. */
+async function setIssues(
+  qc: QueryClient,
+  queryKey: readonly unknown[],
+  update: (list: Issue[]) => Issue[],
+): Promise<IssuesSnapshot> {
+  await qc.cancelQueries({ queryKey });
+  const previous = qc.getQueryData<Issue[]>(queryKey) ?? [];
+  qc.setQueryData<Issue[]>(queryKey, update(previous));
+  return { previous };
+}
+
+function restoreIssues(
+  qc: QueryClient,
+  queryKey: readonly unknown[],
+  snapshot: IssuesSnapshot | undefined,
+): void {
+  if (snapshot) qc.setQueryData<Issue[]>(queryKey, snapshot.previous);
+}
+
+function sortIssues(issues: Issue[]): Issue[] {
+  return [...issues].sort(
+    (a, b) =>
+      Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.id.localeCompare(a.id),
+  );
+}
+
 function toMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+function makeIssue(input: CreateIssueInput & { id: string }): Issue {
+  const now = new Date().toISOString();
+  return {
+    id: input.id,
+    title: input.title.trim(),
+    description: input.description ?? "",
+    status: input.status ?? "backlog",
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
 export function useIssues(): UseIssues {
-  const [state, dispatch] = useReducer(issuesReducer, initialIssuesState);
+  const qc = useQueryClient();
+  const [errors, setErrors] = useState<MutationError[]>([]);
 
-  // One request chain per issue: requests for the same issue go out in order,
-  // so an edit made while the create is in flight never hits a 404.
-  const queues = useRef(new Map<string, Promise<void>>());
-
-  useEffect(() => {
-    const controller = new AbortController();
-    issuesApi.list(controller.signal).then(
-      (issues) => dispatch({ type: "loaded", issues }),
-      (err: unknown) => {
-        if (controller.signal.aborted) return;
-        dispatch({ type: "loadFailed", message: toMessage(err) });
-      },
-    );
-    return () => controller.abort();
+  const pushError = useCallback((message: string) => {
+    setErrors((prev) => [...prev, { id: crypto.randomUUID(), message }]);
   }, []);
 
-  function run(
-    issueId: string,
-    mutation: Mutation,
-    send: () => Promise<Issue>,
-    failure: string,
-  ) {
-    dispatch({ type: "mutationStarted", mutation });
+  const dismissError = useCallback((errorId: string) => {
+    setErrors((prev) => prev.filter((e) => e.id !== errorId));
+  }, []);
 
-    const previous = queues.current.get(issueId) ?? Promise.resolve();
-    const next = (async () => {
-      await previous;
-      try {
-        const issue = await send();
-        dispatch({ type: "mutationSucceeded", mutationId: mutation.id, issue });
-      } catch (err: unknown) {
-        dispatch({
-          type: "mutationFailed",
-          mutationId: mutation.id,
-          message: `${failure}: ${toMessage(err)}`,
-        });
-      }
-    })();
+  const query = useQuery({
+    queryKey: issueKeys.all,
+    queryFn: ({ signal }) => issuesApi.list(signal),
+  });
 
-    queues.current.set(issueId, next);
-    void next.finally(() => {
-      if (queues.current.get(issueId) === next) queues.current.delete(issueId);
-    });
-  }
+  const create = useMutation({
+    mutationFn: issuesApi.create,
+    onMutate: async (input) => {
+      const issue = makeIssue(input);
+      return setIssues(qc, issueKeys.all, (list) =>
+        sortIssues([issue, ...list.filter((i) => i.id !== issue.id)]),
+      );
+    },
+    onError: (err, _input, snapshot) => {
+      restoreIssues(qc, issueKeys.all, snapshot);
+      pushError(`Couldn't create issue: ${toMessage(err)}`);
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: issueKeys.all });
+    },
+  });
+
+  const update = useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: IssuePatch }) =>
+      issuesApi.update(id, patch),
+    onMutate: async ({ id, patch }) =>
+      setIssues(qc, issueKeys.all, (list) =>
+        list.map((issue) =>
+          issue.id === id
+            ? { ...issue, ...patch, updatedAt: new Date().toISOString() }
+            : issue,
+        ),
+      ),
+    onError: (err, _vars, snapshot) => {
+      restoreIssues(qc, issueKeys.all, snapshot);
+      pushError(`Couldn't update issue: ${toMessage(err)}`);
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: issueKeys.all });
+    },
+  });
+
+  const pendingIds = new Set<string>();
+  if (create.isPending && create.variables) pendingIds.add(create.variables.id);
+  if (update.isPending && update.variables) pendingIds.add(update.variables.id);
+
+  const issues: IssueView[] = sortIssues(query.data ?? []).map((issue) => ({
+    ...issue,
+    pending: pendingIds.has(issue.id),
+  }));
+
+  const load: LoadState = query.isPending
+    ? { state: "loading" }
+    : query.isError
+      ? { state: "error", message: toMessage(query.error) }
+      : { state: "ready" };
 
   function createIssue(input: CreateIssueInput): string {
-    const now = new Date().toISOString();
-    const issue: Issue = {
-      id: crypto.randomUUID(),
-      title: input.title.trim(),
-      description: input.description ?? "",
-      status: input.status ?? "backlog",
-      createdAt: now,
-      updatedAt: now,
-    };
-    const { id, title, description, status } = issue;
-    run(
-      id,
-      { id: crypto.randomUUID(), kind: "create", issue },
-      () => issuesApi.create({ id, title, description, status }),
-      "Couldn't create issue",
-    );
+    const id = crypto.randomUUID();
+    const { title, description, status } = makeIssue({ ...input, id });
+    create.mutate({ id, title, description, status });
     return id;
   }
 
-  function updateIssue(issueId: string, patch: IssuePatch): void {
-    run(
-      issueId,
-      { id: crypto.randomUUID(), kind: "update", issueId, patch },
-      () => issuesApi.update(issueId, patch),
-      "Couldn't update issue",
-    );
+  function updateIssue(id: string, patch: IssuePatch): void {
+    update.mutate({ id, patch });
   }
-
-  // Stable for ErrorToasts' auto-dismiss effect deps.
-  const dismissError = useCallback((errorId: string) => {
-    dispatch({ type: "errorDismissed", errorId });
-  }, []);
-
-  const issues = useMemo(() => selectIssues(state), [state]);
 
   return {
     issues,
-    load: state.load,
-    errors: state.errors,
+    load,
+    errors,
     createIssue,
     updateIssue,
     dismissError,
