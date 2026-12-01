@@ -40,14 +40,14 @@ file with `process.loadEnvFile`, since drizzle-kit does not read `.env` by itsel
 
 `Issue` is `{ id, title, description, status, createdAt, updatedAt }` (timestamps as ISO 8601 strings).
 
-Rules:
+Rules (the schemas live in [`@crud/api-schema`](../packages/api-schema), shared with the frontend):
 
 - `id` must be a UUID everywhere (otherwise 400). On `POST` it is optional: clients may generate it
   (local-first), and an id that already exists returns 409.
 - `title`: required on create, 1-255 chars, must not be blank; it is trimmed before saving.
 - `description`: up to 50,000 chars, defaults to `""`.
-- `status`: one of `backlog`, `todo`, `in_progress`, `done`, `canceled` (taken from the DB enum); defaults to `backlog`.
-- Unknown body fields are ignored (Fastify strips them).
+- `status`: one of `backlog`, `todo`, `in_progress`, `done`, `canceled` (the shared `issueStatuses`, which also define the DB enum); defaults to `backlog`.
+- Unknown body fields are rejected with a 400 (the zod schemas use `.strict()`).
 - Errors use Fastify's shape: `{ "statusCode": 404, "error": "Not Found", "message": "Issue … not found" }`.
 
 ```sh
@@ -78,7 +78,10 @@ curl -X DELETE http://localhost:3000/api/issues/<id>
 
 ## Database
 
-Schema lives in `src/db/schema.ts`. After changing it:
+Schema lives in `src/db/schema.ts`. The `issue_status` enum values come from `issueStatuses` in
+`@crud/api-schema`. When you add or change a column, also update `issueSchema` in
+`packages/api-schema/src/issues.ts`; otherwise `tsc` fails on the drift check in
+`src/schemas/issues.ts`. After changing it:
 
 ```sh
 pnpm db:generate   # writes a new SQL migration to drizzle/ (commit it)
@@ -110,6 +113,8 @@ src/
 │   ├── index.ts    lazy Drizzle + postgres.js client (getDb, closeDb)
 │   └── schema.ts   tables and enums
 ├── routes/
-│   └── issues.ts   /api/issues CRUD plugin (JSON schemas + handlers)
+│   └── issues.ts   /api/issues CRUD plugin (handlers)
+├── schemas/
+│   └── issues.ts   re-exports @crud/api-schema + compile-time check against the Drizzle table
 └── server.ts       entry point: starts listening, handles shutdown
 ```

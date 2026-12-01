@@ -10,15 +10,54 @@ Monorepo managed with [pnpm workspaces](https://pnpm.io/workspaces).
 crud/
 ├── frontend/   React + TypeScript SPA, bundled with Vite, styled with CSS Modules
 ├── backend/    Fastify API in TypeScript, Drizzle ORM on Postgres
+├── packages/
+│   └── api-schema/   @crud/api-schema: zod schemas + types for the HTTP API, used by both apps
 ├── docker-compose.yml   local Postgres (the only thing running in Docker)
 ├── .env.example         template for .env (DB credentials, DATABASE_URL)
 ├── package.json
 └── pnpm-workspace.yaml
 ```
 
+### `@crud/api-schema`
+
+The API shapes (`Issue`, statuses, create/update bodies, list query) are defined once, as plain zod
+schemas with no Drizzle or Postgres code, so the frontend can import them safely.
+
+- The backend validates requests and serializes responses with these schemas, and builds the
+  `issue_status` Postgres enum from the shared `issueStatuses`. A compile-time check in
+  `backend/src/schemas/issues.ts` makes `tsc` fail if the Drizzle table and the API schema drift apart.
+- The frontend only imports types and the zod-free status list (`useIssues/types.ts`), so zod is
+  not bundled.
+- The package ships TypeScript source with no build step: Vite compiles it for the frontend, and the
+  backend's `tsc` type-checks it while plain Node runs it through built-in type stripping (Node 22.18+).
+  Relative imports inside the package therefore use `.ts` extensions, and only erasable TypeScript
+  syntax is allowed (no `enum` or `namespace`).
+
+#### Schema drift check
+
+`backend/src/schemas/issues.ts` compares the Drizzle row type with the zod-inferred type at the type
+level (no runtime code):
+
+```ts
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+type Expect<T extends true> = T;
+
+export type IssueRowMatchesApiSchema = Expect<Same<IssueRow, IssueRecord>>;
+export type IssueStatusMatchesApiSchema = Expect<Same<IssueStatusColumn, IssueStatus>>;
+```
+
+- `IssueRow` is `typeof issues.$inferSelect` (Drizzle); `IssueRecord` is inferred from `issueSchema`.
+- `Same` is `true` only if both types are mutually assignable, so an added, removed or renamed column,
+  or a changed type or nullability on either side, turns it `false` and `tsc` fails with
+  "Type 'false' does not satisfy the constraint 'true'".
+- It runs on every backend type-check: the editor, `pnpm --filter backend build` and the Render build.
+- Not covered, because they are not part of the TypeScript types: zod-only rules (title 1–255 chars,
+  description ≤ 50,000), default values (defined in both zod and Drizzle), and whether the real
+  database has the latest migration applied (`pnpm db:generate` should report no changes).
+
 ## Prerequisites
 
-- Node (developed on v26) and pnpm
+- Node (developed on v26, 22.18+ required for `@crud/api-schema` at runtime) and pnpm
 - [OrbStack](https://orbstack.dev/) (or Docker Desktop) for the local Postgres
 
 ## Getting started

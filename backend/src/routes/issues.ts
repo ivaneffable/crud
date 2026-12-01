@@ -4,11 +4,11 @@ import { z } from 'zod'
 import { getDb } from '../db/index.js'
 import { issues } from '../db/schema.js'
 import {
-  createBodySchema,
-  idParamsSchema,
+  createIssueSchema,
+  issueIdParamsSchema,
   issueSchema,
-  listQuerySchema,
-  updateBodySchema,
+  listIssuesQuerySchema,
+  updateIssueSchema,
 } from '../schemas/issues.js'
 
 // ---------------------------------------------------------------------------
@@ -38,7 +38,7 @@ export const issuesRoutes: FastifyPluginAsyncZod = async (app) => {
     '/',
     {
       schema: {
-        querystring: listQuerySchema,
+        querystring: listIssuesQuerySchema,
         response: { 200: z.array(issueSchema) },
       },
     },
@@ -59,7 +59,7 @@ export const issuesRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.get(
     '/:id',
-    { schema: { params: idParamsSchema, response: { 200: issueSchema } } },
+    { schema: { params: issueIdParamsSchema, response: { 200: issueSchema } } },
     async (request) => {
       const { id } = request.params
       const [issue] = await getDb().select().from(issues).where(eq(issues.id, id))
@@ -70,7 +70,7 @@ export const issuesRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.post(
     '/',
-    { schema: { body: createBodySchema, response: { 201: issueSchema } } },
+    { schema: { body: createIssueSchema, response: { 201: issueSchema } } },
     async (request, reply) => {
       const { id, title, description, status } = request.body
       try {
@@ -92,8 +92,8 @@ export const issuesRoutes: FastifyPluginAsyncZod = async (app) => {
     '/:id',
     {
       schema: {
-        params: idParamsSchema,
-        body: updateBodySchema,
+        params: issueIdParamsSchema,
+        body: updateIssueSchema,
         response: { 200: issueSchema },
       },
     },
@@ -112,7 +112,7 @@ export const issuesRoutes: FastifyPluginAsyncZod = async (app) => {
 
   app.delete(
     '/:id',
-    { schema: { params: idParamsSchema, response: { 204: z.null() } } },
+    { schema: { params: issueIdParamsSchema, response: { 204: z.null() } } },
     async (request, reply) => {
       const { id } = request.params
       const deleted = await getDb()

@@ -1,0 +1,23 @@
+{
+  // Ships TypeScript source (no build step). Consumers compile it:
+  // Vite in the frontend, tsc + Node type stripping in the backend.
+  // Written to the strictest consumer's rules (nodenext): relative imports
+  // use explicit .ts extensions and only erasable syntax is allowed.
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["es2023"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": [],
+    "strict": true,
+    "skipLibCheck": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["src"]
+}

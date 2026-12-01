@@ -12,9 +12,9 @@
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
+    "@crud/api-schema": "workspace:*",
     "@fastify/type-provider-zod": "^1.0.3",
     "drizzle-orm": "^0.45.4",
-    "drizzle-zod": "^0.8.3",
     "fastify": "^5.12.8",
     "postgres": "^3.4.9",
     "zod": "^4.6.7"

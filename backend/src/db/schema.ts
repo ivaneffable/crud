@@ -6,14 +6,10 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
+import { issueStatuses } from '@crud/api-schema'
 
-export const issueStatus = pgEnum('issue_status', [
-  'backlog',
-  'todo',
-  'in_progress',
-  'done',
-  'canceled',
-])
+// Values come from the shared API schema, so DB and API can't disagree.
+export const issueStatus = pgEnum('issue_status', issueStatuses)
 
 export const issues = pgTable(
   'issues',

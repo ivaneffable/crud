@@ -10,15 +10,15 @@ importers:
 
   backend:
     dependencies:
+      '@crud/api-schema':
+        specifier: workspace:*
+        version: link:../packages/api-schema
       '@fastify/type-provider-zod':
         specifier: ^1.0.3
         version: 1.0.3(@fastify/swagger@9.9.5)(fastify@5.12.8)(openapi-types@12.1.3)(zod@4.6.7)
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(postgres@3.4.9)
-      drizzle-zod:
-        specifier: ^0.8.3
-        version: 0.8.3(drizzle-orm@0.45.4(postgres@3.4.9))(zod@4.6.7)
       fastify:
         specifier: ^5.12.8
         version: 5.12.8
@@ -44,6 +44,9 @@ importers:
 
   frontend:
     dependencies:
+      '@crud/api-schema':
+        specifier: workspace:*
+        version: link:../packages/api-schema
       '@tanstack/react-query':
         specifier: ^5.108.4
         version: 5.108.4(@types/react@19.3.0)(react@19.3.1)
@@ -75,6 +78,16 @@ importers:
       vite:
         specifier: ^8.3.6
         version: 8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(tsx@4.23.15)(yaml@2.9.1)
+
+  packages/api-schema:
+    dependencies:
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      typescript:
+        specifier: ~7.0.2
+        version: 7.0.2
 
 packages:
 
@@ -1125,12 +1138,6 @@ packages:
       sqlite3:
         optional: true
 
-  drizzle-zod@0.8.3:
-    resolution: {integrity: sha512-66yVOuvGhKJnTdiqj1/Xaaz9/qzOdRJADpDa68enqS6g3t0kpNkwNYjUuaeXgZfO/UWuIM9HIhSlJ6C5ZraMww==}
-    peerDependencies:
-      drizzle-orm: '>=0.36.0'
-      zod: ^3.25.0 || ^4.0.0
-
   esbuild@0.18.20:
     resolution: {integrity: sha512-ceqxoedUrcayh7Y7ZX6NdbbDzGROiyVBgC4PriJThBKSVPWnnFHZAkfI1lJT8QFkOwH4qOS2SJkS4wvpGl8BpA==}
     engines: {node: '>=12'}
@@ -2057,11 +2064,6 @@ snapshots:
   drizzle-orm@0.45.4(postgres@3.4.9):
     optionalDependencies:
       postgres: 3.4.9
-
-  drizzle-zod@0.8.3(drizzle-orm@0.45.4(postgres@3.4.9))(zod@4.6.7):
-    dependencies:
-      drizzle-orm: 0.45.4(postgres@3.4.9)
-      zod: 4.6.7
 
   esbuild@0.18.20:
     optionalDependencies:

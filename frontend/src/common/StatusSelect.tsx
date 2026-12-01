@@ -1,4 +1,4 @@
-import { ISSUE_STATUSES, STATUS_LABELS, isIssueStatus, type IssueStatus } from "../useIssues";
+import { STATUS_LABELS, isIssueStatus, issueStatuses, type IssueStatus } from "../useIssues";
 import styles from "./StatusSelect.module.css";
 
 interface StatusSelectProps {
@@ -20,7 +20,7 @@ export function StatusSelect({ value, onChange, name, label = "Status" }: Status
           if (isIssueStatus(event.target.value)) onChange(event.target.value);
         }}
       >
-        {ISSUE_STATUSES.map((status) => (
+        {issueStatuses.map((status) => (
           <option key={status} value={status}>
             {STATUS_LABELS[status]}
           </option>

@@ -6,5 +6,5 @@ export type {
   MutationError,
 } from "./types";
 export type { LoadState } from "./useIssues";
-export { ISSUE_STATUSES, STATUS_LABELS, isIssueStatus } from "./types";
+export { STATUS_LABELS, isIssueStatus, issueStatuses } from "./types";
 export { issueKeys, useIssues } from "./useIssues";
