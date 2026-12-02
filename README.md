@@ -102,6 +102,18 @@ The backend loads the root `.env` automatically (Node's `--env-file-if-exists`).
 
 `pnpm db:generate` is only needed after changing `backend/src/db/schema.ts`; it writes a new SQL file to `backend/drizzle/`.
 
+## Delete and undo
+
+Deleting an issue (trash icon on a row, or **Delete** in the editor) hides it at once and shows an
+undo toast. The `DELETE /api/issues/:id` request is only sent when the 5 s undo window ends, so
+**Undo** (or ⌘Z / Ctrl+Z outside text fields) just cancels a timer; nothing is restored on the server.
+
+- Hovering or focusing the toast pauses the window. Each delete gets its own toast (max 3 shown).
+- Pending deletes are sent immediately, with `fetch(..., { keepalive: true })`, when the tab is
+  hidden or closed, so they aren't lost.
+- A failed DELETE puts the issue back and shows an error toast; a 404 counts as already deleted.
+- Logic lives in `frontend/src/useIssues/useDeleteQueue.ts`; the toasts in `frontend/src/Toasts/`.
+
 ## Deploy
 
 Live at https://crud-frontend-2spu.onrender.com/.

@@ -32,6 +32,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!res.ok) {
     throw new ApiError(res.status, await readErrorMessage(res));
   }
+  // 204 No Content (DELETE) has no body to parse.
+  if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
 
@@ -49,5 +51,13 @@ export const issuesApi = {
       method: "PATCH",
       body: JSON.stringify(patch),
     });
+  },
+
+  /**
+   * `keepalive` lets the request finish after the page unloads (used to flush
+   * pending deletes when the tab closes).
+   */
+  async remove(id: string, options: { keepalive?: boolean } = {}): Promise<void> {
+    await request<void>(`/${id}`, { method: "DELETE", keepalive: options.keepalive });
   },
 };

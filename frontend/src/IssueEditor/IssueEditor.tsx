@@ -6,9 +6,10 @@ interface IssueEditorProps {
   issue: IssueView;
   onSave: (patch: IssuePatch) => void;
   onClose: () => void;
+  onDelete: () => void;
 }
 
-export function IssueEditor({ issue, onSave, onClose }: IssueEditorProps) {
+export function IssueEditor({ issue, onSave, onClose, onDelete }: IssueEditorProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -75,6 +76,9 @@ export function IssueEditor({ issue, onSave, onClose }: IssueEditorProps) {
           rows={8}
         />
         <footer className={styles.footer}>
+          <button type="button" className={styles.danger} onClick={onDelete}>
+            Delete
+          </button>
           <span className={styles.hint}>⌘ Enter to save · Esc to cancel</span>
           <button type="button" className={styles.secondary} onClick={onClose}>
             Cancel

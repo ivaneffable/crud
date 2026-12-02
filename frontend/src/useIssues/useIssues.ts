@@ -1,22 +1,22 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type QueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { issuesApi } from "./api";
+import {
+  issueKeys,
+  restoreIssues,
+  setIssues,
+  sortIssues,
+  toMessage,
+} from "./cache";
 import type {
   CreateIssueInput,
   Issue,
   IssuePatch,
   IssueView,
   MutationError,
+  PendingDelete,
 } from "./types";
-
-export const issueKeys = {
-  all: ["issues"] as const,
-};
+import { useDeleteQueue } from "./useDeleteQueue";
 
 export type LoadState =
   | { state: "loading" }
@@ -31,39 +31,14 @@ export interface UseIssues {
   createIssue: (input: CreateIssueInput) => string;
   updateIssue: (id: string, patch: IssuePatch) => void;
   dismissError: (errorId: string) => void;
-}
-
-type IssuesSnapshot = { previous: Issue[] };
-
-/** Cancel in-flight fetches, snapshot the list, apply an update, return the snapshot for rollback. */
-async function setIssues(
-  qc: QueryClient,
-  queryKey: readonly unknown[],
-  update: (list: Issue[]) => Issue[],
-): Promise<IssuesSnapshot> {
-  await qc.cancelQueries({ queryKey });
-  const previous = qc.getQueryData<Issue[]>(queryKey) ?? [];
-  qc.setQueryData<Issue[]>(queryKey, update(previous));
-  return { previous };
-}
-
-function restoreIssues(
-  qc: QueryClient,
-  queryKey: readonly unknown[],
-  snapshot: IssuesSnapshot | undefined,
-): void {
-  if (snapshot) qc.setQueryData<Issue[]>(queryKey, snapshot.previous);
-}
-
-function sortIssues(issues: Issue[]): Issue[] {
-  return [...issues].sort(
-    (a, b) =>
-      Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.id.localeCompare(a.id),
-  );
-}
-
-function toMessage(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
+  /** Deletes still inside their undo window, oldest first. */
+  pendingDeletes: PendingDelete[];
+  /** Hides the issue now; the DELETE is sent when the undo window ends. */
+  deleteIssue: (id: string) => void;
+  undoDelete: (id: string) => void;
+  /** Pause/resume an undo window (e.g. while its toast is hovered). */
+  pauseDelete: (id: string) => void;
+  resumeDelete: (id: string) => void;
 }
 
 function makeIssue(input: CreateIssueInput & { id: string }): Issue {
@@ -89,6 +64,8 @@ export function useIssues(): UseIssues {
   const dismissError = useCallback((errorId: string) => {
     setErrors((prev) => prev.filter((e) => e.id !== errorId));
   }, []);
+
+  const deletes = useDeleteQueue(qc, pushError);
 
   const query = useQuery({
     queryKey: issueKeys.all,
@@ -136,10 +113,14 @@ export function useIssues(): UseIssues {
   if (create.isPending && create.variables) pendingIds.add(create.variables.id);
   if (update.isPending && update.variables) pendingIds.add(update.variables.id);
 
-  const issues: IssueView[] = sortIssues(query.data ?? []).map((issue) => ({
-    ...issue,
-    pending: pendingIds.has(issue.id),
-  }));
+  // Issues being deleted are filtered out here rather than removed from the
+  // cache, so a refetch during the undo window can't bring them back.
+  const issues: IssueView[] = sortIssues(query.data ?? [])
+    .filter((issue) => !deletes.hiddenIds.has(issue.id))
+    .map((issue) => ({
+      ...issue,
+      pending: pendingIds.has(issue.id),
+    }));
 
   const load: LoadState = query.isPending
     ? { state: "loading" }
@@ -158,6 +139,11 @@ export function useIssues(): UseIssues {
     update.mutate({ id, patch });
   }
 
+  function deleteIssue(id: string): void {
+    const issue = query.data?.find((i) => i.id === id);
+    if (issue) deletes.schedule(issue);
+  }
+
   return {
     issues,
     load,
@@ -165,5 +151,10 @@ export function useIssues(): UseIssues {
     createIssue,
     updateIssue,
     dismissError,
+    pendingDeletes: deletes.pendingDeletes,
+    deleteIssue,
+    undoDelete: deletes.undo,
+    pauseDelete: deletes.pause,
+    resumeDelete: deletes.resume,
   };
 }

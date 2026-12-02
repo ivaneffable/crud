@@ -64,7 +64,8 @@
 }
 
 .primary,
-.secondary {
+.secondary,
+.danger {
   padding: 6px 12px;
   border-radius: 6px;
   font: inherit;
@@ -91,4 +92,15 @@
 
 .secondary:hover {
   color: var(--text);
+}
+
+.danger {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-faint);
+}
+
+.danger:hover {
+  border-color: rgba(235, 87, 87, 0.35);
+  color: #eb5757;
 }

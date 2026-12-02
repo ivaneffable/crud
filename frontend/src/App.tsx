@@ -1,13 +1,25 @@
 import { useState } from "react";
 import styles from "./App.module.css";
-import { ErrorToasts } from "./ErrorToasts";
 import { IssueCreateForm } from "./IssueCreateForm";
 import { IssueEditor } from "./IssueEditor";
 import { IssueList } from "./IssueList";
+import { Toasts } from "./Toasts";
 import { useIssues } from "./useIssues";
 
 function App() {
-  const { issues, load, errors, createIssue, updateIssue, dismissError } = useIssues();
+  const {
+    issues,
+    load,
+    errors,
+    createIssue,
+    updateIssue,
+    dismissError,
+    pendingDeletes,
+    deleteIssue,
+    undoDelete,
+    pauseDelete,
+    resumeDelete,
+  } = useIssues();
   const [editingId, setEditingId] = useState<string | null>(null);
 
   // Looked up from the live list, so the editor closes if a create rolls back.
@@ -34,6 +46,7 @@ function App() {
             issues={issues}
             onOpen={setEditingId}
             onStatusChange={(id, status) => updateIssue(id, { status })}
+            onDelete={deleteIssue}
           />
         )}
       </main>
@@ -44,10 +57,21 @@ function App() {
           issue={editing}
           onSave={(patch) => updateIssue(editing.id, patch)}
           onClose={() => setEditingId(null)}
+          onDelete={() => {
+            setEditingId(null);
+            deleteIssue(editing.id);
+          }}
         />
       )}
 
-      <ErrorToasts errors={errors} onDismiss={dismissError} />
+      <Toasts
+        errors={errors}
+        onDismissError={dismissError}
+        pendingDeletes={pendingDeletes}
+        onUndo={undoDelete}
+        onPause={pauseDelete}
+        onResume={resumeDelete}
+      />
     </div>
   );
 }

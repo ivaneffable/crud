@@ -35,6 +35,15 @@ export interface IssueView extends Issue {
   pending: boolean;
 }
 
+/** An issue hidden locally while its undo window runs (shown as an undo toast). */
+export interface PendingDelete {
+  id: string;
+  title: string;
+}
+
+/** `waiting`: undo window running. `committing`: DELETE in flight. */
+export type DeletePhase = "waiting" | "committing";
+
 export interface MutationError {
   id: string;
   message: string;
