@@ -102,6 +102,25 @@ The backend loads the root `.env` automatically (Node's `--env-file-if-exists`).
 
 `pnpm db:generate` is only needed after changing `backend/src/db/schema.ts`; it writes a new SQL file to `backend/drizzle/`.
 
+## Keyboard shortcuts
+
+Linear-style shortcuts on the issue list. Press **?** (or the **?** button in the header) for the full list.
+
+| Keys                          | Action                                         |
+| ----------------------------- | ---------------------------------------------- |
+| `J` / `K`                     | Move the highlighted row down / up             |
+| `Enter`                       | Open the highlighted issue                     |
+| `C`                           | Focus the create input                         |
+| `⌘⌫` (Ctrl+Backspace)         | Delete the highlighted issue (with undo)       |
+| `⌘Z` (Ctrl+Z)                 | Undo the latest delete                         |
+| `?`                           | Show the shortcuts window                      |
+| `Esc`                         | Close the window or editor, else clear highlight |
+
+- Shortcuts are ignored while typing in a field (`Esc` leaves the create input, which is focused on load).
+- Hints: the `?` window, a `C` badge in the create input, and the keys in button tooltips.
+- Code: `frontend/src/useKeyboardShortcuts/` (key handling, highlight state, the shortcut list) and
+  `frontend/src/ShortcutHelp/` (the `?` window).
+
 ## Delete and undo
 
 Deleting an issue (trash icon on a row, or **Delete** in the editor) hides it at once and shows an

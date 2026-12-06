@@ -50,3 +50,28 @@
   outline: 2px solid var(--accent-hover);
   outline-offset: 2px;
 }
+
+.shortcutHint {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.form:focus-within .shortcutHint {
+  display: none;
+}
+
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1;
+}

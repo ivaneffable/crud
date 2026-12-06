@@ -1,14 +1,15 @@
-import { useRef, useState } from "react";
+import { useState, type RefObject } from "react";
+import { StatusSelect } from "../common/StatusSelect";
 import type { CreateIssueInput, IssueStatus } from "../useIssues";
 import styles from "./IssueCreateForm.module.css";
-import { StatusSelect } from "../common/StatusSelect";
 
 interface IssueCreateFormProps {
   onCreate: (input: CreateIssueInput) => void;
+  /** Owned by App so the C shortcut can focus the title input. */
+  inputRef: RefObject<HTMLInputElement | null>;
 }
 
-export function IssueCreateForm({ onCreate }: IssueCreateFormProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
+export function IssueCreateForm({ onCreate, inputRef }: IssueCreateFormProps) {
   const [status, setStatus] = useState<IssueStatus>("backlog");
 
   // React 19 form action: the form resets itself after the action runs.
@@ -33,7 +34,11 @@ export function IssueCreateForm({ onCreate }: IssueCreateFormProps) {
         required
         autoFocus
       />
-      <button className={styles.button} type="submit">
+      {/* Hidden while the input is focused (see CSS). */}
+      <span className={styles.shortcutHint} title="Press C to create an issue" aria-hidden="true">
+        <kbd className={styles.kbd}>C</kbd>
+      </span>
+      <button className={styles.button} type="submit" title="Create issue (Enter)">
         Create
       </button>
     </form>

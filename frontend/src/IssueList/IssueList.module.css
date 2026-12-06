@@ -24,6 +24,16 @@
   background: var(--surface-hover);
 }
 
+/* Keyboard highlight (J/K): tinted row with an accent bar on the left. */
+.row[data-highlighted] {
+  background: var(--surface-hover);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.row[data-highlighted] .delete {
+  opacity: 1;
+}
+
 .title {
   flex: 1;
   min-width: 0;
