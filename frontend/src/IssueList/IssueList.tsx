@@ -1,9 +1,15 @@
+import { useEffect, useRef } from "react";
+import { BACKSPACE_KEY_LABEL, MOD_KEY_LABEL, formatShortcut } from "../common/keyboard";
 import { StatusSelect } from "../common/StatusSelect";
 import type { IssueStatus, IssueView } from "../useIssues";
 import styles from "./IssueList.module.css";
 
+const DELETE_SHORTCUT = formatShortcut([MOD_KEY_LABEL, BACKSPACE_KEY_LABEL]);
+
 interface IssueListProps {
   issues: IssueView[];
+  /** Keyboard highlight (J/K); scrolled into view when it changes. */
+  highlightedId: string | null;
   onOpen: (id: string) => void;
   onStatusChange: (id: string, status: IssueStatus) => void;
   onDelete: (id: string) => void;
@@ -11,15 +17,36 @@ interface IssueListProps {
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
 
-export function IssueList({ issues, onOpen, onStatusChange, onDelete }: IssueListProps) {
+export function IssueList({
+  issues,
+  highlightedId,
+  onOpen,
+  onStatusChange,
+  onDelete,
+}: IssueListProps) {
+  const listRef = useRef<HTMLUListElement>(null);
+
+  useEffect(() => {
+    if (highlightedId === null) return;
+    listRef.current
+      ?.querySelector<HTMLElement>("[data-highlighted]")
+      ?.scrollIntoView({ block: "nearest" });
+  }, [highlightedId]);
+
   if (issues.length === 0) {
     return <p className={styles.empty}>No issues yet. Create the first one above.</p>;
   }
 
   return (
-    <ul className={styles.list}>
+    <ul ref={listRef} className={styles.list}>
       {issues.map((issue) => (
-        <li key={issue.id} className={styles.row} data-pending={issue.pending || undefined}>
+        <li
+          key={issue.id}
+          className={styles.row}
+          data-pending={issue.pending || undefined}
+          data-highlighted={issue.id === highlightedId || undefined}
+          aria-current={issue.id === highlightedId || undefined}
+        >
           <StatusSelect
             value={issue.status}
             onChange={(status) => onStatusChange(issue.id, status)}
@@ -28,7 +55,7 @@ export function IssueList({ issues, onOpen, onStatusChange, onDelete }: IssueLis
             type="button"
             className={styles.title}
             onClick={() => onOpen(issue.id)}
-            title="Edit issue"
+            title="Open issue (Enter)"
           >
             {issue.title}
           </button>
@@ -40,7 +67,7 @@ export function IssueList({ issues, onOpen, onStatusChange, onDelete }: IssueLis
             className={styles.delete}
             onClick={() => onDelete(issue.id)}
             aria-label={`Delete issue “${issue.title}”`}
-            title="Delete issue"
+            title={`Delete issue (${DELETE_SHORTCUT})`}
           >
             <TrashIcon />
           </button>

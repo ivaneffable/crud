@@ -1,10 +1,11 @@
 import { useEffect, type CSSProperties } from "react";
+import { MOD_KEY_LABEL, formatShortcut, isTextField } from "../common/keyboard";
 import { UNDO_WINDOW_MS, type MutationError, type PendingDelete } from "../useIssues";
 import styles from "./Toasts.module.css";
 
 const ERROR_DISMISS_MS = 6000;
 const MAX_UNDO_TOASTS = 3;
-const UNDO_KEY_LABEL = /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘Z" : "Ctrl+Z";
+const UNDO_KEY_LABEL = formatShortcut([MOD_KEY_LABEL, "Z"]);
 
 interface ToastsProps {
   errors: MutationError[];
@@ -74,16 +75,6 @@ function useUndoShortcut(latestId: string | undefined, onUndo: (id: string) => v
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [latestId, onUndo]);
-}
-
-function isTextField(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return (
-    target.isContentEditable ||
-    target instanceof HTMLInputElement ||
-    target instanceof HTMLTextAreaElement ||
-    target instanceof HTMLSelectElement
-  );
 }
 
 interface ErrorToastProps {
