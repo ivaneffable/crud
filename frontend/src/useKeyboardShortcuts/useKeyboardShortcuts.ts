@@ -54,10 +54,14 @@ export function useKeyboardShortcuts(handlers: ShortcutHandlers, enabled: boolea
     switch (key.toLowerCase()) {
       case "j":
         event.preventDefault();
+        // Leave buttons (e.g. group headers) so their focus ring doesn't
+        // compete with the row highlight, and Enter opens the issue again.
+        if (target instanceof HTMLElement) target.blur();
         handlers.onNext();
         break;
       case "k":
         event.preventDefault();
+        if (target instanceof HTMLElement) target.blur();
         handlers.onPrevious();
         break;
       case "c":
@@ -65,6 +69,11 @@ export function useKeyboardShortcuts(handlers: ShortcutHandlers, enabled: boolea
         // preventDefault: otherwise the "c" lands in the input we just focused.
         event.preventDefault();
         handlers.onCreate();
+        break;
+      case "s":
+        if (event.repeat) return;
+        event.preventDefault();
+        handlers.onChangeStatus();
         break;
     }
   });

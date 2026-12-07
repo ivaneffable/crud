@@ -4,7 +4,9 @@ import { IssueCreateForm } from "./IssueCreateForm";
 import { IssueEditor } from "./IssueEditor";
 import { IssueList } from "./IssueList";
 import { ShortcutHelp } from "./ShortcutHelp";
+import { StatusMenu } from "./StatusMenu";
 import { Toasts } from "./Toasts";
+import { useIssueGroups } from "./useIssueGroups";
 import { useIssues } from "./useIssues";
 import { useHighlight, useKeyboardShortcuts } from "./useKeyboardShortcuts";
 
@@ -24,18 +26,23 @@ function App() {
   } = useIssues();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [statusMenuId, setStatusMenuId] = useState<string | null>(null);
   const createInputRef = useRef<HTMLInputElement>(null);
-  const highlight = useHighlight(issues.map((issue) => issue.id));
+  const { groups, navigableIds, toggleGroup, toggleAll } = useIssueGroups(issues);
+  // J/K walk the issues in display order, skipping collapsed groups.
+  const highlight = useHighlight(navigableIds);
 
   // Looked up from the live list, so the editor closes if a create rolls back.
   const editing = issues.find((issue) => issue.id === editingId) ?? null;
+  // Same for the status menu: it closes if its issue goes away (e.g. deleted).
+  const statusMenuIssue = issues.find((issue) => issue.id === statusMenuId) ?? null;
 
   function openIssue(id: string) {
     highlight.highlight(id);
     setEditingId(id);
   }
 
-  // Dialogs (editor, ? window) handle their own keys, Esc included.
+  // Dialogs (editor, ? window, status menu) handle their own keys, Esc included.
   useKeyboardShortcuts(
     {
       onNext: highlight.next,
@@ -47,10 +54,13 @@ function App() {
       onDelete: () => {
         if (highlight.highlightedId) deleteIssue(highlight.highlightedId);
       },
+      onChangeStatus: () => {
+        if (highlight.highlightedId) setStatusMenuId(highlight.highlightedId);
+      },
       onHelp: () => setHelpOpen(true),
       onEscape: () => highlight.highlight(null),
     },
-    editing === null && !helpOpen,
+    editing === null && !helpOpen && statusMenuIssue === null,
   );
 
   return (
@@ -80,11 +90,13 @@ function App() {
         )}
         {(load.state === "ready" || issues.length > 0) && (
           <IssueList
-            issues={issues}
+            groups={groups}
             highlightedId={highlight.highlightedId}
             onOpen={openIssue}
             onStatusChange={(id, status) => updateIssue(id, { status })}
             onDelete={deleteIssue}
+            onToggleGroup={toggleGroup}
+            onToggleAllGroups={toggleAll}
           />
         )}
       </main>
@@ -103,6 +115,16 @@ function App() {
       )}
 
       {helpOpen && <ShortcutHelp onClose={() => setHelpOpen(false)} />}
+
+      {statusMenuIssue && (
+        <StatusMenu
+          key={statusMenuIssue.id}
+          issueId={statusMenuIssue.id}
+          status={statusMenuIssue.status}
+          onSelect={(status) => updateIssue(statusMenuIssue.id, { status })}
+          onClose={() => setStatusMenuId(null)}
+        />
+      )}
 
       <Toasts
         errors={errors}

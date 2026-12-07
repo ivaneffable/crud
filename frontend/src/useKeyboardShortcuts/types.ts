@@ -5,6 +5,8 @@ export interface ShortcutHandlers {
   onOpen: () => void;
   onCreate: () => void;
   onDelete: () => void;
+  /** S: open the status menu for the highlighted issue. */
+  onChangeStatus: () => void;
   onHelp: () => void;
   onEscape: () => void;
 }

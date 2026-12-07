@@ -1,4 +1,6 @@
-import { STATUS_LABELS, isIssueStatus, issueStatuses, type IssueStatus } from "../useIssues";
+import { isIssueStatus, issueStatuses, type IssueStatus } from "../useIssues";
+import { StatusIcon } from "./StatusIcon";
+import { STATUS_LABELS } from "./statuses";
 import styles from "./StatusSelect.module.css";
 
 interface StatusSelectProps {
@@ -10,7 +12,8 @@ interface StatusSelectProps {
 
 export function StatusSelect({ value, onChange, name, label = "Status" }: StatusSelectProps) {
   return (
-    <span className={styles.wrapper} data-status={value}>
+    <span className={styles.wrapper}>
+      <StatusIcon status={value} className={styles.icon} />
       <select
         className={styles.select}
         name={name}
