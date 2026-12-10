@@ -1,95 +1,76 @@
 import { useEffect, useRef } from "react";
-import { BACKSPACE_KEY_LABEL, MOD_KEY_LABEL, formatShortcut } from "../common/keyboard";
-import { StatusSelect } from "../common/StatusSelect";
-import type { IssueStatus, IssueView } from "../useIssues";
+import type { IssueStatus } from "../useIssues";
+import type { IssueGroup } from "../useIssueGroups";
+import { GroupHeader } from "./GroupHeader";
 import styles from "./IssueList.module.css";
-
-const DELETE_SHORTCUT = formatShortcut([MOD_KEY_LABEL, BACKSPACE_KEY_LABEL]);
+import { IssueRow } from "./IssueRow";
 
 interface IssueListProps {
-  issues: IssueView[];
-  /** Keyboard highlight (J/K); scrolled into view when it changes. */
+  /** Non-empty status groups in display order. */
+  groups: IssueGroup[];
+  /** Keyboard highlight (J/K); scrolled into view when it changes or moves group. */
   highlightedId: string | null;
   onOpen: (id: string) => void;
   onStatusChange: (id: string, status: IssueStatus) => void;
   onDelete: (id: string) => void;
+  onToggleGroup: (status: IssueStatus) => void;
+  onToggleAllGroups: (status: IssueStatus) => void;
 }
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
-
 export function IssueList({
-  issues,
+  groups,
   highlightedId,
   onOpen,
   onStatusChange,
   onDelete,
+  onToggleGroup,
+  onToggleAllGroups,
 }: IssueListProps) {
-  const listRef = useRef<HTMLUListElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // A status change keeps the same id but moves the row to another group,
+  // so the status is part of what "the highlight moved" means.
+  const highlightedStatus =
+    groups.find((group) => group.issues.some((issue) => issue.id === highlightedId))?.status ??
+    null;
 
   useEffect(() => {
     if (highlightedId === null) return;
     listRef.current
       ?.querySelector<HTMLElement>("[data-highlighted]")
       ?.scrollIntoView({ block: "nearest" });
-  }, [highlightedId]);
+  }, [highlightedId, highlightedStatus]);
 
-  if (issues.length === 0) {
+  if (groups.length === 0) {
     return <p className={styles.empty}>No issues yet. Create the first one above.</p>;
   }
 
   return (
-    <ul ref={listRef} className={styles.list}>
-      {issues.map((issue) => (
-        <li
-          key={issue.id}
-          className={styles.row}
-          data-pending={issue.pending || undefined}
-          data-highlighted={issue.id === highlightedId || undefined}
-          aria-current={issue.id === highlightedId || undefined}
+    <div ref={listRef} className={styles.list}>
+      {groups.map((group) => (
+        <section
+          key={group.status}
+          className={styles.group}
+          data-collapsed={group.collapsed || undefined}
+          aria-label={group.label}
         >
-          <StatusSelect
-            value={issue.status}
-            onChange={(status) => onStatusChange(issue.id, status)}
-          />
-          <button
-            type="button"
-            className={styles.title}
-            onClick={() => onOpen(issue.id)}
-            title="Open issue (Enter)"
-          >
-            {issue.title}
-          </button>
-          {issue.pending && (
-            <span className={styles.pendingDot} role="status" aria-label="Saving" />
+          <GroupHeader group={group} onToggle={onToggleGroup} onToggleAll={onToggleAllGroups} />
+          {!group.collapsed && (
+            <ul className={styles.rows}>
+              {group.issues.map((issue) => (
+                <IssueRow
+                  key={issue.id}
+                  issue={issue}
+                  highlighted={issue.id === highlightedId}
+                  onOpen={onOpen}
+                  onStatusChange={onStatusChange}
+                  onDelete={onDelete}
+                />
+              ))}
+            </ul>
           )}
-          <button
-            type="button"
-            className={styles.delete}
-            onClick={() => onDelete(issue.id)}
-            aria-label={`Delete issue “${issue.title}”`}
-            title={`Delete issue (${DELETE_SHORTCUT})`}
-          >
-            <TrashIcon />
-          </button>
-          <time className={styles.date} dateTime={issue.createdAt}>
-            {dateFormat.format(new Date(issue.createdAt))}
-          </time>
-        </li>
+        </section>
       ))}
-    </ul>
-  );
-}
-
-function TrashIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path
-        d="M2.5 4h11M6.5 4V2.75c0-.41.34-.75.75-.75h1.5c.41 0 .75.34.75.75V4M4 4l.6 9.1c.04.5.46.9.97.9h4.86c.51 0 .93-.4.97-.9L12 4"
-        stroke="currentColor"
-        strokeWidth="1.25"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    </div>
   );
 }

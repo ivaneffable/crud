@@ -1,0 +1,26 @@
+.icon {
+  --status-color: var(--text-muted);
+  display: inline-block;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 2px solid var(--status-color);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.icon[data-status="backlog"] { --status-color: #8a8f98; }
+.icon[data-status="todo"] { --status-color: #d2d3e0; }
+.icon[data-status="in_progress"] { --status-color: #f2c94c; }
+.icon[data-status="done"] { --status-color: #4cb782; }
+.icon[data-status="canceled"] { --status-color: #6b6f76; }
+
+.icon[data-status="in_progress"] {
+  background: linear-gradient(90deg, var(--status-color) 50%, transparent 50%);
+}
+
+.icon[data-status="done"],
+.icon[data-status="canceled"] {
+  background: var(--status-color);
+}

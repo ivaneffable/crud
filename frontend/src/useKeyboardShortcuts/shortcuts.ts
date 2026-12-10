@@ -16,6 +16,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     title: "Issues",
     shortcuts: [
       { keys: ["C"], description: "Create issue" },
+      { keys: ["S"], description: "Change status" },
       { keys: [MOD_KEY_LABEL, BACKSPACE_KEY_LABEL], description: "Delete highlighted issue" },
       { keys: [MOD_KEY_LABEL, "Z"], description: "Undo delete" },
       { keys: [MOD_KEY_LABEL, "Enter"], description: "Save (in the editor)" },

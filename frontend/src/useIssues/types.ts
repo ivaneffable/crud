@@ -22,14 +22,6 @@ export type IssuePatch = UpdateIssueBody;
 // Frontend-only types
 // ---------------------------------------------------------------------------
 
-export const STATUS_LABELS: Record<IssueStatus, string> = {
-  backlog: "Backlog",
-  todo: "Todo",
-  in_progress: "In Progress",
-  done: "Done",
-  canceled: "Canceled",
-};
-
 export interface IssueView extends Issue {
   /** True while the latest in-flight create/update targets this issue. */
   pending: boolean;

@@ -4,6 +4,8 @@ export const IS_MAC = /Mac|iPhone|iPad/.test(navigator.userAgent);
 
 /** ⌘ on Mac, Ctrl elsewhere. */
 export const MOD_KEY_LABEL = IS_MAC ? "⌘" : "Ctrl";
+/** ⌥ on Mac, Alt elsewhere. */
+export const ALT_KEY_LABEL = IS_MAC ? "⌥" : "Alt";
 export const BACKSPACE_KEY_LABEL = IS_MAC ? "⌫" : "Backspace";
 
 /** "⌘⌫" on Mac, "Ctrl+Backspace" elsewhere (for tooltips and plain text). */

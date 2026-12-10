@@ -1,10 +1,89 @@
+/* No overflow: hidden here, it would break the sticky group headers. The
+   rounded corners are drawn by the first header and the last row instead. */
 .list {
+  --group-header-height: 36px;
+  --inner-radius: 7px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+/* Group header: sticks to the top while its group scrolls past. */
+.groupHeader {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.group + .group .groupHeader {
+  border-top: 1px solid var(--border);
+}
+
+.group:first-child .groupHeader {
+  border-radius: var(--inner-radius) var(--inner-radius) 0 0;
+}
+
+/* A collapsed header has no rows below it; the next header's top border divides. */
+.group[data-collapsed] .groupHeader {
+  border-bottom: none;
+}
+
+.group:last-child[data-collapsed] .groupHeader {
+  border-radius: 0 0 var(--inner-radius) var(--inner-radius);
+}
+
+.group:only-child[data-collapsed] .groupHeader {
+  border-radius: var(--inner-radius);
+}
+
+.groupToggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: var(--group-header-height);
+  padding: 0 12px 0 8px;
+  border: none;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.groupToggle:hover {
+  background: var(--surface-hover);
+}
+
+.groupToggle:focus-visible {
+  outline: none;
+  background: var(--surface-hover);
+}
+
+.chevron {
+  flex-shrink: 0;
+  color: var(--text-faint);
+  transition: transform 80ms ease;
+}
+
+.group[data-collapsed] .chevron {
+  transform: rotate(-90deg);
+}
+
+.groupCount {
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.rows {
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  overflow: hidden;
 }
 
 .row {
@@ -14,6 +93,12 @@
   padding: 4px 12px 4px 4px;
   background: var(--surface);
   transition: background 80ms ease;
+  /* Keep a highlighted row clear of the sticky header when scrolled into view. */
+  scroll-margin-top: var(--group-header-height);
+}
+
+.group:last-child .row:last-child {
+  border-radius: 0 0 var(--inner-radius) var(--inner-radius);
 }
 
 .row + .row {
@@ -70,8 +155,13 @@
 }
 
 @keyframes pulse {
-  0%, 100% { opacity: 0.25; }
-  50% { opacity: 1; }
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
 /* Revealed on row hover or keyboard focus. */

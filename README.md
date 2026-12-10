@@ -102,15 +102,27 @@ The backend loads the root `.env` automatically (Node's `--env-file-if-exists`).
 
 `pnpm db:generate` is only needed after changing `backend/src/db/schema.ts`; it writes a new SQL file to `backend/drizzle/`.
 
+## Grouping
+
+The issue list is grouped by status, like Linear's default view.
+
+- Groups appear in Linear's order: **In Progress, Todo, Backlog, Done, Canceled**. Groups with no issues are hidden; an empty list shows "No issues yet".
+- Inside a group, issues are newest first.
+- Each group has a sticky header with the status icon, name and issue count.
+- Click a header to collapse or expand its group; **Alt+click** collapses or expands every group. Collapsed groups are remembered per browser (localStorage key `crud.issueGroups.collapsed`); if that value is missing or unreadable, all groups start expanded.
+- `J` / `K` follow the on-screen order and skip collapsed groups. When an issue's status changes it moves to its new group and stays highlighted; if its group is collapsed, the highlight moves to a nearby visible issue.
+- Code: `frontend/src/useIssueGroups/` (grouping and collapsed state) and `frontend/src/IssueList/` (`GroupHeader`, `IssueRow`).
+
 ## Keyboard shortcuts
 
 Linear-style shortcuts on the issue list. Press **?** (or the **?** button in the header) for the full list.
 
 | Keys                          | Action                                         |
 | ----------------------------- | ---------------------------------------------- |
-| `J` / `K`                     | Move the highlighted row down / up             |
+| `J` / `K`                     | Move the highlighted row down / up (skips collapsed groups) |
 | `Enter`                       | Open the highlighted issue                     |
 | `C`                           | Focus the create input                         |
+| `S`                           | Change the highlighted issue's status (menu: `J`/`K` or arrows + `Enter`, `1`–`5`, `Esc`) |
 | `⌘⌫` (Ctrl+Backspace)         | Delete the highlighted issue (with undo)       |
 | `⌘Z` (Ctrl+Z)                 | Undo the latest delete                         |
 | `?`                           | Show the shortcuts window                      |
